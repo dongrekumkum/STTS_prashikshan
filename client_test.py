@@ -3,6 +3,7 @@ import websockets
 import pyaudio
 import wave
 import os
+import numpy as np   # 👈 ADD THIS
 
 # Audio settings
 CHUNK = 1024
@@ -11,23 +12,69 @@ CHANNELS = 1
 RATE = 16000  # Whisper expects 16kHz
 RECORD_SECONDS = 5  # Record for 5 seconds
 
+#async def record_audio():
+   # p = pyaudio.PyAudio()
+    #stream = p.open(format=FORMAT,
+              #  channels=CHANNELS,
+              #  rate=RATE,
+              #  input=True,
+               #frames_per_buffer=CHUNK)
+
+    #print("Recording...")
+    #frames = []
+
+    #for i in range(0, int(RATE / CHUNK * RECORD_SECONDS)):
+       # data = stream.read(CHUNK, exception_on_overflow=False)
+        #frames.append(data)
+ 
+    #print("Recording chunk:", len(data))
+   # print("Recording finished.")
+   # stream.stop_stream()
+   # stream.close()
+   # p.terminate()
+
+   # return b''.join(frames)
+
+
 async def record_audio():
     p = pyaudio.PyAudio()
+
     stream = p.open(format=FORMAT,
-                channels=CHANNELS,
-                rate=RATE,
-                input=True,
-                frames_per_buffer=CHUNK)
+                    channels=CHANNELS,
+                    rate=RATE,
+                    input=True,
+                    frames_per_buffer=CHUNK)
 
-    print("Recording...")
+    print("Recording... Speak now 🎤")
+
     frames = []
+    silence_threshold = 500
+    silence_duration = 2
+    silent_chunks = 0
 
-    for i in range(0, int(RATE / CHUNK * RECORD_SECONDS)):
+    max_silent_chunks = int(RATE / CHUNK * silence_duration)
+
+    while True:
         data = stream.read(CHUNK, exception_on_overflow=False)
         frames.append(data)
- 
-    print("Recording chunk:", len(data))
+
+        # convert audio to numbers
+        audio_data = np.frombuffer(data, dtype=np.int16)
+        volume = np.abs(audio_data).mean()
+
+        print("Volume:", volume)
+
+        if volume < silence_threshold:
+            silent_chunks += 1
+        else:
+            silent_chunks = 0
+
+        if silent_chunks > max_silent_chunks:
+            print("Silence detected. Stopping...")
+            break
+
     print("Recording finished.")
+
     stream.stop_stream()
     stream.close()
     p.terminate()
